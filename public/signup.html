@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Member Signup — GymPulse (Google Sheets)</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body style="min-height:100vh;display:grid;place-items:center;padding:24px 16px">
+  <div class="card" style="width:min(520px,100%);padding:26px">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px">
+      <div class="brand-mark">💪</div>
+      <div>
+        <h1 style="margin:0;font-size:20px" id="gymName">Join Our Gym</h1>
+        <div class="page-sub" id="gymMeta">Saved directly to Google Sheets + instant WhatsApp welcome</div>
+      </div>
+    </div>
+
+    <form id="signupForm" class="form-grid">
+      <div class="field form-full">
+        <label for="full_name">Full Name *</label>
+        <input class="input" id="full_name" required placeholder="e.g. Siddharth Rao" />
+      </div>
+      <div class="field">
+        <label for="phone">WhatsApp Number *</label>
+        <input class="input" id="phone" type="tel" required placeholder="+91 98765 43210" />
+      </div>
+      <div class="field">
+        <label for="email">Email (optional)</label>
+        <input class="input" id="email" type="email" placeholder="you@example.com" />
+      </div>
+      <div class="field form-full">
+        <label for="plan_id">Select Membership Plan *</label>
+        <select class="select" id="plan_id" required></select>
+      </div>
+      <div class="field form-full">
+        <label for="start_date">Preferred Start Date</label>
+        <input class="input" id="start_date" type="date" required />
+      </div>
+      <div class="form-full">
+        <label class="checkbox-row">
+          <input type="checkbox" id="whatsapp_consent" checked />
+          <div>
+            <strong>Send me WhatsApp updates & payment reminders</strong>
+            <div class="help-text">Reply STOP anytime to opt out.</div>
+          </div>
+        </label>
+      </div>
+      <div class="form-full" id="errBox" style="color:#fb7185;display:none"></div>
+      <div class="form-full" style="display:flex;flex-direction:column;gap:8px">
+        <button type="submit" class="btn btn-wa" id="submitBtn">Complete Signup & Get Welcome Message</button>
+        <a href="/" class="btn btn-ghost btn-sm">← Back to Staff Dashboard</a>
+      </div>
+    </form>
+    <div id="successBox" style="display:none;text-align:center"></div>
+  </div>
+
+  <script>
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    document.getElementById('start_date').value = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+
+    async function load() {
+      const res = await fetch('/api/public/gym');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not load plans');
+      document.getElementById('gymName').textContent = data.gym_name;
+      const sym = data.currency_symbol || '₹';
+      document.getElementById('plan_id').innerHTML = data.plans
+        .map((pl) => `<option value="${pl.plan_id}">${pl.name} — ${sym}${pl.price} (${pl.duration_days} days)</option>`)
+        .join('');
+    }
+    load().catch((e) => {
+      document.getElementById('errBox').textContent = e.message;
+      document.getElementById('errBox').style.display = 'block';
+    });
+
+    document.getElementById('signupForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('submitBtn');
+      const errBox = document.getElementById('errBox');
+      errBox.style.display = 'none';
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/signup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            full_name: document.getElementById('full_name').value.trim(),
+            phone: document.getElementById('phone').value.trim(),
+            email: document.getElementById('email').value.trim(),
+            plan_id: Number(document.getElementById('plan_id').value),
+            start_date: document.getElementById('start_date').value,
+            whatsapp_consent: document.getElementById('whatsapp_consent').checked,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Signup failed');
+        document.getElementById('signupForm').style.display = 'none';
+        const sb = document.getElementById('successBox');
+        sb.style.display = 'block';
+        sb.innerHTML = `<h2>🎉 Welcome, ${data.member.full_name}!</h2>
+          <p>Member ID: <strong>${data.member.member_code}</strong><br/>Next Due Date: <strong>${data.member.due_date}</strong><br/>WhatsApp Welcome: <strong>${data.welcome_message?.status || data.welcome_message?.reason}</strong></p>
+          <a href="/" class="btn btn-wa">Open Dashboard</a>`;
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

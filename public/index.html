@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GymPulse — Google Sheets & WhatsApp Automation</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">💪</div>
+        <div>
+          <div class="brand-title" id="sidebarGymName">IronPulse Fitness</div>
+          <div class="brand-sub">Google Sheets + WhatsApp</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <button class="nav-item active" data-tab="dashboard"><span>📊 Dashboard</span><span class="nav-badge" id="navAlertBadge" style="display:none">0</span></button>
+        <button class="nav-item" data-tab="checkin"><span>✅ Check-In Desk</span></button>
+        <button class="nav-item" data-tab="members"><span>👥 Members</span></button>
+        <button class="nav-item" data-tab="reminders"><span>⏰ Reminders</span></button>
+        <button class="nav-item" data-tab="payments"><span>💳 Payments</span></button>
+        <button class="nav-item" data-tab="whatsapp"><span>💬 WhatsApp Inbox</span></button>
+        <button class="nav-item" data-tab="settings"><span>⚙️ Plans & Settings</span></button>
+      </nav>
+      <div class="sidebar-footer">
+        <div id="staffUserBadge" style="font-size:12px;color:var(--text-muted);text-align:center;padding:4px 0"></div>
+        <a id="openSheetLink" href="https://script.google.com/macros/s/AKfycbwjQU9HGIAm5IAc1bC2R2WzpVKkO3V_dE3WXZidCLo9wWn8UNwZiaLEBpEgqXFSde1lRg/exec" target="_blank" class="btn btn-sm" style="width:100%">📊 Open Google Sheet ↗</a>
+        <a href="/signup" target="_blank" class="btn btn-sm" style="width:100%">🔗 Public Signup Form ↗</a>
+        <button type="button" id="logoutBtn" class="btn btn-rose btn-sm" style="width:100%">🚪 Log Out</button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:10px">
+          <button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+          <div>
+            <h1 class="page-title" id="pageTitle">Dashboard</h1>
+            <div class="page-sub" id="pageSub">Synced live with your Google Sheet</div>
+          </div>
+        </div>
+        <div class="actions-row">
+          <button class="btn" id="topRunRemindersBtn">⏰ Run Reminders</button>
+          <button class="btn btn-wa" id="topAddMemberBtn">＋ Add Member</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div id="setupBanner" class="banner-warn" style="display:none"></div>
+
+        <!-- Dashboard -->
+        <section class="tab-panel active" id="tab-dashboard">
+          <div class="kpi-grid" id="kpiGrid"></div>
+          <div class="card">
+            <div class="card-head">
+              <div><h2 class="card-title">Live Automation Flowchart</h2><div class="page-sub">Click any step to jump straight to that workflow</div></div>
+              <button class="btn btn-sm" id="dashRefreshBtn">↻ Refresh</button>
+            </div>
+            <div class="flow-pipeline" id="liveFlowchart"></div>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head"><h2 class="card-title">Due Soon & Overdue Alerts</h2></div>
+              <div class="alert-list" id="dashboardAlerts"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2 class="card-title">Recent Confirmed Payments</h2></div>
+              <div class="alert-list" id="dashboardPayments"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Check-In -->
+        <section class="tab-panel" id="tab-checkin">
+          <div class="card">
+            <h2 class="card-title">Member Check-In Gate</h2>
+            <form id="checkinForm" style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap">
+              <input class="input" id="checkinQuery" placeholder="Enter Member ID (GYM-1001), phone, or name..." style="flex:1;min-width:220px" />
+              <button type="submit" class="btn btn-primary">Check In</button>
+            </form>
+            <div id="checkinResult"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">Recent Check-Ins (Visits tab)</h2></div>
+            <div class="table-wrap"><table><thead><tr><th>Time</th><th>Member</th><th>Outcome</th><th>Note</th></tr></thead><tbody id="visitsBody"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- Members -->
+        <section class="tab-panel" id="tab-members">
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">Members (Members tab)</h2>
+              <div class="actions-row">
+                <a class="btn btn-sm" href="/api/reports/export/members.csv">⬇ CSV</a>
+                <button class="btn btn-wa btn-sm" id="membersAddBtn">＋ Add Member</button>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+              <input class="input" id="memberSearch" placeholder="Search name, phone, ID..." style="flex:1;min-width:180px" />
+              <select class="select" id="memberStatusFilter" style="width:auto">
+                <option value="all">All Statuses</option>
+                <option value="active">Active</option>
+                <option value="due_soon">Due Soon</option>
+                <option value="overdue_or_expired">Overdue / Expired</option>
+              </select>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>Member</th><th>Plan</th><th>Due Date</th><th>Status</th><th>WhatsApp</th><th>Actions</th></tr></thead><tbody id="membersBody"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- Reminders -->
+        <section class="tab-panel" id="tab-reminders">
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">Automated Reminder Engine</h2>
+              <div class="actions-row">
+                <button class="btn btn-amber" id="remRunBtn">▶ Run Scheduled Sweep</button>
+                <button class="btn btn-wa" id="remForceBtn">⚡ Force Send All Due/Overdue</button>
+              </div>
+            </div>
+            <div id="remSummary" class="help-text">Evaluates Members tab & deduplicates via WhatsApp_Messages tab.</div>
+          </div>
+          <div class="grid-2">
+            <div class="card"><h2 class="card-title" style="margin-bottom:10px">Due Soon Queue</h2><div class="alert-list" id="remDueList"></div></div>
+            <div class="card"><h2 class="card-title" style="margin-bottom:10px">Overdue Follow-Ups</h2><div class="alert-list" id="remOverdueList"></div></div>
+          </div>
+        </section>
+
+        <!-- Payments -->
+        <section class="tab-panel" id="tab-payments">
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">Payments & Receipts (Payments tab)</h2>
+              <div class="actions-row">
+                <a class="btn btn-sm" href="/api/reports/export/payments.csv">⬇ CSV</a>
+                <button class="btn btn-wa btn-sm" id="payAddBtn">＋ Confirm Payment</button>
+              </div>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>Receipt</th><th>Member</th><th>Plan</th><th>Amount</th><th>Method</th><th>Period</th><th>Actions</th></tr></thead><tbody id="paymentsBody"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- WhatsApp Inbox -->
+        <section class="tab-panel" id="tab-whatsapp">
+          <div class="wa-layout">
+            <div class="wa-threads"><div style="padding:12px;border-bottom:1px solid var(--border);font-weight:700">Members</div><div id="waThreads" style="overflow-y:auto;flex:1"></div></div>
+            <div class="wa-phone">
+              <div style="padding:12px 15px;background:#1f2c34;font-weight:700" id="waHeader">Select a member</div>
+              <div class="wa-messages" id="waFeed"></div>
+              <div class="wa-composer">
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                  <select class="select" id="waType" style="flex:1">
+                    <option value="reminder_due_soon">Due Soon Reminder</option>
+                    <option value="reminder_overdue">Overdue Follow-up</option>
+                    <option value="payment_link">Payment Link</option>
+                    <option value="welcome">Welcome Message</option>
+                  </select>
+                  <button class="btn btn-wa" id="waSendBtn">Send</button>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                  <span class="help-text">Simulate reply:</span>
+                  <button class="btn btn-sm" data-sim="PAID">PAID</button>
+                  <button class="btn btn-sm btn-rose" data-sim="STOP">STOP</button>
+                  <button class="btn btn-sm btn-wa" data-sim="START">START</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Settings -->
+        <section class="tab-panel" id="tab-settings">
+          <div class="card">
+            <div class="card-head"><h2 class="card-title">Membership Plans (Plans tab)</h2></div>
+            <div id="plansGrid" class="kpi-grid" style="margin-bottom:0"></div>
+          </div>
+          <form id="settingsForm" class="card">
+            <div class="card-head"><h2 class="card-title">Gym & WhatsApp Settings (Settings tab)</h2><button type="submit" class="btn btn-primary">Save to Google Sheets</button></div>
+            <div class="form-grid">
+              <div class="field"><label>Gym Name</label><input class="input" id="s_gym_name" /></div>
+              <div class="field"><label>Gym Phone</label><input class="input" id="s_gym_phone" /></div>
+              <div class="field form-full"><label>Default Payment / UPI Link</label><input class="input" id="s_default_payment_link" /></div>
+              <div class="field"><label>WhatsApp Mode</label><select class="select" id="s_whatsapp_mode"><option value="simulator">simulator</option><option value="cloud_api">cloud_api</option></select></div>
+              <div class="field"><label>Daily Cron Time (24h)</label><input class="input" id="s_reminder_cron_time" type="time" /></div>
+              <div class="field form-full"><label>Welcome Template</label><textarea class="textarea" id="s_template_welcome"></textarea></div>
+              <div class="field form-full"><label>Due Soon Reminder Template</label><textarea class="textarea" id="s_template_reminder_due_soon"></textarea></div>
+              <div class="field form-full"><label>Overdue Follow-Up Template</label><textarea class="textarea" id="s_template_reminder_overdue"></textarea></div>
+              <div class="field form-full"><label>Payment Receipt Template</label><textarea class="textarea" id="s_template_payment_receipt"></textarea></div>
+            </div>
+          </form>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add Member Dialog -->
+  <dialog id="memberDialog" closedby="any" aria-labelledby="mdTitle">
+    <form id="memberForm" method="dialog">
+      <div class="dialog-head"><h3 id="mdTitle">Add Member & Send Welcome</h3><button type="button" class="btn btn-ghost btn-sm" data-close="memberDialog">✕</button></div>
+      <div class="dialog-body form-grid">
+        <div class="field form-full"><label>Full Name *</label><input class="input" id="m_name" required /></div>
+        <div class="field"><label>WhatsApp Number *</label><input class="input" id="m_phone" required placeholder="+91 98765 43210" /></div>
+        <div class="field"><label>Email</label><input class="input" id="m_email" type="email" /></div>
+        <div class="field"><label>Plan *</label><select class="select" id="m_plan" required></select></div>
+        <div class="field"><label>Start Date</label><input class="input" id="m_start" type="date" required /></div>
+        <div class="form-full"><label class="checkbox-row"><input type="checkbox" id="m_consent" checked /><span>WhatsApp consent received (send welcome & reminders)</span></label></div>
+        <div class="form-full"><label class="checkbox-row"><input type="checkbox" id="m_pay_now" checked /><span>Record initial payment right now</span></label></div>
+      </div>
+      <div class="dialog-foot"><button type="button" class="btn" data-close="memberDialog">Cancel</button><button type="submit" class="btn btn-wa">Save to Sheet & Welcome</button></div>
+    </form>
+  </dialog>
+
+  <!-- Confirm Payment Dialog -->
+  <dialog id="payDialog" closedby="any" aria-labelledby="pdTitle">
+    <form id="payForm" method="dialog">
+      <div class="dialog-head"><h3 id="pdTitle">Confirm Payment & Send Receipt</h3><button type="button" class="btn btn-ghost btn-sm" data-close="payDialog">✕</button></div>
+      <div class="dialog-body form-grid">
+        <div class="field form-full"><label>Member *</label><select class="select" id="p_member" required></select></div>
+        <div class="field"><label>Plan *</label><select class="select" id="p_plan" required></select></div>
+        <div class="field"><label>Amount *</label><input class="input" id="p_amount" type="number" required /></div>
+        <div class="field"><label>Method</label><select class="select" id="p_method"><option>UPI</option><option>Cash</option><option>Card</option><option>Online Link</option></select></div>
+        <div class="field"><label>Reference / UTR</label><input class="input" id="p_ref" /></div>
+        <div class="form-full"><label class="checkbox-row"><input type="checkbox" id="p_receipt" checked /><span>Send WhatsApp payment receipt automatically</span></label></div>
+        <div class="form-full"><label class="checkbox-row"><input type="checkbox" id="p_checkin" /><span>Also record check-in visit now</span></label></div>
+      </div>
+      <div class="dialog-foot"><button type="button" class="btn" data-close="payDialog">Cancel</button><button type="submit" class="btn btn-wa">Confirm & Send Receipt</button></div>
+    </form>
+  </dialog>
+
+  <div class="toast-container" id="toasts"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
