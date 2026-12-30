@@ -101,7 +101,7 @@
         sb.style.display = 'block';
         sb.innerHTML = `<h2>🎉 Welcome, ${data.member.full_name}!</h2>
           <p>Member ID: <strong>${data.member.member_code}</strong><br/>Next Due Date: <strong>${data.member.due_date}</strong><br/>WhatsApp Welcome: <strong>${data.welcome_message?.status || data.welcome_message?.reason}</strong></p>
-          <a href="/" class="btn btn-wa">Open Dashboard</a>`;
+          <p>We have saved your details and will send you updates via WhatsApp. Thank you for joining!</p>`;
       } catch (err) {
         errBox.textContent = err.message;
         errBox.style.display = 'block';
